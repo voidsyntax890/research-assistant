@@ -2,31 +2,51 @@
 // RESEARCH ASSISTANT - SIDE PANEL
 // ==========================================
 
+const API_BASE_URL = 'http://localhost:8080/api/research';
+
+// Current generated research result.
+// This is kept in memory until the user saves it
+// or generates another result.
+
+let currentResearchResult = null;
+
+let currentResearchContext = null;
+
+let currentlyViewedHistoryId = null;
+
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+
 document.addEventListener('DOMContentLoaded', () => {
 
-    // Load previously saved notes
     loadNotes();
 
-    // Get UI elements
-    const operationSelect = document.getElementById('operationSelect');
+    document
+        .getElementById('operationSelect')
+        .addEventListener('change', updateOperationFields);
 
-    const runResearchBtn = document.getElementById('runResearchBtn');
+    document
+        .getElementById('runResearchBtn')
+        .addEventListener('click', runResearch);
 
-    const saveNotesBtn = document.getElementById('saveNotesBtn');
+    document
+        .getElementById('saveResearchBtn')
+        .addEventListener('click', saveCurrentResearch);
 
+    document
+        .getElementById('refreshHistoryBtn')
+        .addEventListener('click', loadResearchHistory);
 
-    // Update fields whenever operation changes
-    operationSelect.addEventListener('change', updateOperationFields);
+    document
+        .getElementById('saveNotesBtn')
+        .addEventListener('click', saveNotes);
 
-    // Start selected research operation
-    runResearchBtn.addEventListener('click', runResearch);
-
-    // Save research notes
-    saveNotesBtn.addEventListener('click', saveNotes);
-
-
-    // Initialize interface
     updateOperationFields();
+
+    // Load saved history whenever the side panel opens.
+    loadResearchHistory();
 
 });
 
@@ -37,7 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function updateOperationFields() {
 
-    const operation = document.getElementById('operationSelect').value;
+    const operation =
+        document.getElementById('operationSelect').value;
 
     const summaryStyleField =
         document.getElementById('summaryStyleField');
@@ -49,8 +70,8 @@ function updateOperationFields() {
         document.getElementById('runResearchBtn');
 
 
-    // Reset conditional fields
     summaryStyleField.hidden = true;
+
     questionField.hidden = true;
 
 
@@ -113,10 +134,15 @@ async function runResearch() {
     const originalButtonText =
         runResearchBtn.textContent;
 
+    const saveButton =
+        document.getElementById('saveResearchBtn');
+
+    const saveStatus =
+        document.getElementById('saveResearchStatus');
+
 
     try {
 
-        // Validate question for Q&A
         if (operation === 'ask' && !question) {
 
             showResult('Please enter a question first.');
@@ -125,12 +151,30 @@ async function runResearch() {
         }
 
 
-        // Show loading state
+        // A new generation replaces the previous unsaved result.
+        currentResearchResult = null;
+
+        currentResearchContext = null;
+
+        currentlyViewedHistoryId = null;
+
+        saveButton.hidden = true;
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = 'Save to Research History';
+
+        saveStatus.textContent = '';
+
+
+        // Loading state
         runResearchBtn.disabled = true;
 
         runResearchBtn.textContent = 'Processing...';
 
-        showResult('Analyzing selected webpage content. Please wait...');
+        showResult(
+            'Analyzing selected webpage content. Please wait...'
+        );
 
 
         // Get active browser tab
@@ -149,14 +193,14 @@ async function runResearch() {
         }
 
 
-        // Extract selected text from webpage
+        // Extract selected webpage content
         const [selection] = await chrome.scripting.executeScript({
 
             target: {
                 tabId: tab.id
             },
 
-            function: () => window.getSelection().toString()
+            function: () => window.getSelection()?.toString() || ''
 
         });
 
@@ -174,7 +218,7 @@ async function runResearch() {
         }
 
 
-        // Construct API request
+        // Construct backend request
         const requestBody = {
 
             content: selectedText,
@@ -184,7 +228,6 @@ async function runResearch() {
         };
 
 
-        // Add operation-specific fields
         if (operation === 'summarize') {
 
             requestBody.summaryStyle = summaryStyle;
@@ -199,9 +242,9 @@ async function runResearch() {
         }
 
 
-        // Send request to Spring Boot backend
+        // Call GenAI backend
         const response = await fetch(
-            'http://localhost:8080/api/research/process',
+            `${API_BASE_URL}/process`,
             {
 
                 method: 'POST',
@@ -216,8 +259,7 @@ async function runResearch() {
         );
 
 
-        // Parse API response
-        const data = await response.json().catch(() => null);
+        const data = await readJsonResponse(response);
 
 
         if (!response.ok) {
@@ -230,12 +272,47 @@ async function runResearch() {
 
         if (!data) {
 
-            throw new Error('Invalid response received from the server.');
+            throw new Error(
+                'Invalid response received from the server.'
+            );
         }
 
 
-        // Render AI result
+        // Keep generated result available for saving.
+        currentResearchResult = data;
+
+        currentResearchContext = {
+
+            operation: operation,
+
+            summaryStyle:
+                operation === 'summarize' ? summaryStyle : null,
+
+            question:
+                operation === 'ask' ? question : null,
+
+            sourceTitle:
+                typeof tab.title === 'string'
+                    ? tab.title.trim()
+                    : null,
+
+            sourceUrl:
+                getSafeSourceUrl(tab.url)
+
+        };
+
+
         renderResearchResult(data);
+
+
+        // Allow the user to save this result.
+        saveButton.hidden = false;
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = 'Save to Research History';
+
+        saveStatus.textContent = '';
 
 
     } catch (error) {
@@ -257,16 +334,724 @@ async function runResearch() {
 
 
 // ==========================================
+// READ JSON API RESPONSE
+// ==========================================
+
+async function readJsonResponse(response) {
+
+    const responseText = await response.text();
+
+    if (!responseText) {
+        return null;
+    }
+
+    try {
+
+        return JSON.parse(responseText);
+
+    } catch {
+
+        return {
+            message: 'The server returned an invalid response.'
+        };
+
+    }
+
+}
+
+
+// ==========================================
+// VALIDATE SOURCE URL
+// ==========================================
+
+function getSafeSourceUrl(value) {
+
+    if (!value || typeof value !== 'string') {
+        return null;
+    }
+
+    try {
+
+        const url = new URL(value);
+
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return null;
+        }
+
+        return url.toString();
+
+    } catch {
+
+        return null;
+
+    }
+
+}
+
+
+// ==========================================
+// SAVE CURRENT RESEARCH TO POSTGRESQL
+// ==========================================
+
+async function saveCurrentResearch() {
+
+    if (!currentResearchResult || !currentResearchContext) {
+
+        return;
+    }
+
+
+    const saveButton =
+        document.getElementById('saveResearchBtn');
+
+    const saveStatus =
+        document.getElementById('saveResearchStatus');
+
+
+    if (saveButton.disabled) {
+        return;
+    }
+
+
+    saveButton.disabled = true;
+
+    saveButton.textContent = 'Saving...';
+
+    saveStatus.textContent = 'Saving research to database...';
+
+
+    const result = currentResearchResult;
+
+    const context = currentResearchContext;
+
+
+    // Map generated AI response to the persistence request DTO.
+    const requestBody = {
+
+        operation: result.operation || context.operation,
+
+        summaryStyle: context.summaryStyle,
+
+        title:
+            cleanText(result.title) || 'Research Result',
+
+        summary:
+            cleanText(result.summary),
+
+        keyPoints:
+            normalizeStringList(result.keyPoints),
+
+        concepts:
+            normalizeConcepts(result.concepts),
+
+        relatedTopics:
+            normalizeStringList(result.relatedTopics),
+
+        answer:
+            cleanText(result.answer),
+
+        question:
+            context.question,
+
+        sourceTitle:
+            cleanText(context.sourceTitle),
+
+        sourceUrl:
+            context.sourceUrl
+
+    };
+
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL}/history`,
+            {
+
+                method: 'POST',
+
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+
+                body: JSON.stringify(requestBody)
+
+            }
+        );
+
+
+        const savedRecord = await readJsonResponse(response);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                savedRecord?.message ||
+                `Unable to save research. API Error: ${response.status}`
+            );
+        }
+
+
+        if (!savedRecord || !savedRecord.id) {
+
+            throw new Error(
+                'Research was submitted, but the saved record ID was not returned.'
+            );
+        }
+
+
+        saveButton.textContent = 'Saved Successfully';
+
+        saveStatus.textContent =
+            'Research saved successfully to PostgreSQL.';
+
+
+        // Refresh the history list after successful saving.
+        await loadResearchHistory();
+
+
+    } catch (error) {
+
+        console.error('Research saving failed:', error);
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = 'Retry Saving';
+
+        saveStatus.textContent =
+            'Unable to save research: ' + error.message;
+
+    }
+
+}
+
+
+// ==========================================
+// NORMALIZE TEXT
+// ==========================================
+
+function cleanText(value) {
+
+    if (typeof value !== 'string' || !value.trim()) {
+        return null;
+    }
+
+    return value.trim();
+
+}
+
+
+// ==========================================
+// NORMALIZE STRING ARRAYS
+// ==========================================
+
+function normalizeStringList(values) {
+
+    if (!Array.isArray(values)) {
+        return [];
+    }
+
+    return values
+        .filter(value =>
+            typeof value === 'string' && value.trim()
+        )
+        .map(value => value.trim());
+
+}
+
+
+// ==========================================
+// NORMALIZE CONCEPTS
+// ==========================================
+
+function normalizeConcepts(concepts) {
+
+    if (!Array.isArray(concepts)) {
+        return [];
+    }
+
+    return concepts
+        .filter(concept =>
+            concept &&
+            typeof concept.term === 'string' &&
+            concept.term.trim() &&
+            typeof concept.explanation === 'string' &&
+            concept.explanation.trim()
+        )
+        .map(concept => ({
+
+            term: concept.term.trim(),
+
+            explanation: concept.explanation.trim()
+
+        }));
+
+}
+
+
+// ==========================================
+// LOAD RESEARCH HISTORY
+// ==========================================
+
+async function loadResearchHistory() {
+
+    const historyList =
+        document.getElementById('historyList');
+
+    const historyCount =
+        document.getElementById('historyCount');
+
+    const refreshButton =
+        document.getElementById('refreshHistoryBtn');
+
+    const originalButtonText =
+        refreshButton.textContent;
+
+
+    refreshButton.disabled = true;
+
+    refreshButton.textContent = 'Loading...';
+
+    historyList.replaceChildren();
+
+    showHistoryMessage('Loading research history...');
+
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL}/history`,
+            {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }
+        );
+
+
+        const data = await readJsonResponse(response);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data?.message ||
+                `Unable to retrieve history. API Error: ${response.status}`
+            );
+        }
+
+
+        if (!Array.isArray(data)) {
+
+            throw new Error(
+                'The server returned an invalid research history response.'
+            );
+        }
+
+
+        historyCount.textContent =
+            `${data.length} saved ${data.length === 1 ? 'item' : 'items'}`;
+
+
+        if (data.length === 0) {
+
+            showHistoryMessage('No saved research yet.');
+
+            return;
+        }
+
+
+        historyList.replaceChildren();
+
+
+        data.forEach(record => {
+
+            historyList.appendChild(
+                createHistoryCard(record)
+            );
+
+        });
+
+
+    } catch (error) {
+
+        console.error('Research history loading failed:', error);
+
+        historyCount.textContent = 'History unavailable';
+
+        historyList.replaceChildren();
+
+
+        const errorMessage = document.createElement('div');
+
+        errorMessage.className = 'history-error';
+
+        errorMessage.textContent =
+            'Unable to load research history. ' + error.message;
+
+
+        historyList.appendChild(errorMessage);
+
+
+    } finally {
+
+        refreshButton.disabled = false;
+
+        refreshButton.textContent = originalButtonText;
+
+    }
+
+}
+
+
+// ==========================================
+// CREATE A RESEARCH HISTORY CARD
+// ==========================================
+
+function createHistoryCard(record) {
+
+    const card = document.createElement('article');
+
+    card.className = 'history-item';
+
+
+    const title = document.createElement('h3');
+
+    title.className = 'history-item-title';
+
+    title.textContent = record.title || 'Untitled Research';
+
+
+    // Operation and creation date
+    const metadata = document.createElement('div');
+
+    metadata.className = 'history-item-meta';
+
+
+    const operationTag = document.createElement('span');
+
+    operationTag.className = 'history-tag';
+
+    operationTag.textContent =
+        getOperationLabel(record.operation);
+
+
+    const dateTag = document.createElement('span');
+
+    dateTag.textContent =
+        formatDate(record.createdAt);
+
+
+    metadata.appendChild(operationTag);
+
+    metadata.appendChild(dateTag);
+
+
+    card.appendChild(title);
+
+    card.appendChild(metadata);
+
+
+    // Optional source information
+    if (record.sourceTitle || record.sourceUrl) {
+
+        const source = document.createElement('div');
+
+        source.className = 'history-source';
+
+        source.textContent =
+            record.sourceTitle || record.sourceUrl;
+
+
+        card.appendChild(source);
+
+    }
+
+
+    // View and delete actions
+    const actions = document.createElement('div');
+
+    actions.className = 'history-actions';
+
+
+    const viewButton = document.createElement('button');
+
+    viewButton.type = 'button';
+
+    viewButton.className = 'view-btn';
+
+    viewButton.textContent = 'View';
+
+
+    const deleteButton = document.createElement('button');
+
+    deleteButton.type = 'button';
+
+    deleteButton.className = 'delete-btn';
+
+    deleteButton.textContent = 'Delete';
+
+
+    viewButton.addEventListener('click', () => {
+
+        viewHistoryRecord(record.id);
+
+    });
+
+
+    deleteButton.addEventListener('click', () => {
+
+        deleteHistoryRecord(record.id);
+
+    });
+
+
+    actions.appendChild(viewButton);
+
+    actions.appendChild(deleteButton);
+
+    card.appendChild(actions);
+
+
+    return card;
+
+}
+
+
+// ==========================================
+// VIEW A SAVED RESEARCH RECORD
+// ==========================================
+
+async function viewHistoryRecord(id) {
+
+    if (!id) {
+        return;
+    }
+
+
+    const saveButton =
+        document.getElementById('saveResearchBtn');
+
+    saveButton.hidden = true;
+
+
+    showResult('Loading saved research...');
+
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL}/history/${encodeURIComponent(id)}`,
+            {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }
+        );
+
+
+        const data = await readJsonResponse(response);
+
+
+        if (response.status === 404) {
+
+            throw new Error('This research record no longer exists.');
+        }
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data?.message ||
+                `Unable to retrieve record. API Error: ${response.status}`
+            );
+        }
+
+
+        if (!data) {
+
+            throw new Error('Invalid research record received.');
+        }
+
+
+        currentlyViewedHistoryId = id;
+
+        renderResearchResult(data, true);
+
+
+    } catch (error) {
+
+        console.error('Research record retrieval failed:', error);
+
+        showResult('Error: ' + error.message);
+
+    }
+
+}
+
+
+// ==========================================
+// DELETE A SAVED RESEARCH RECORD
+// ==========================================
+
+async function deleteHistoryRecord(id) {
+
+    if (!id) {
+        return;
+    }
+
+
+    const confirmed = window.confirm(
+        'Are you sure you want to delete this saved research record?'
+    );
+
+
+    if (!confirmed) {
+        return;
+    }
+
+
+    try {
+
+        const response = await fetch(
+            `${API_BASE_URL}/history/${encodeURIComponent(id)}`,
+            {
+                method: 'DELETE'
+            }
+        );
+
+
+        const data = await readJsonResponse(response);
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data?.message ||
+                `Unable to delete record. API Error: ${response.status}`
+            );
+        }
+
+
+        // Remove the item from the interface by refreshing history.
+        await loadResearchHistory();
+
+
+        if (currentlyViewedHistoryId === id) {
+
+            currentlyViewedHistoryId = null;
+
+            showResult('The saved research record has been deleted.');
+
+        }
+
+    } catch (error) {
+
+        console.error('Research deletion failed:', error);
+
+        alert('Unable to delete research: ' + error.message);
+
+    }
+
+}
+
+
+// ==========================================
+// HISTORY EMPTY / LOADING MESSAGE
+// ==========================================
+
+function showHistoryMessage(message) {
+
+    const historyList =
+        document.getElementById('historyList');
+
+
+    historyList.replaceChildren();
+
+
+    const emptyState = document.createElement('div');
+
+    emptyState.className = 'empty-state';
+
+
+    const paragraph = document.createElement('p');
+
+    paragraph.textContent = message;
+
+
+    emptyState.appendChild(paragraph);
+
+    historyList.appendChild(emptyState);
+
+}
+
+
+// ==========================================
+// OPERATION LABEL
+// ==========================================
+
+function getOperationLabel(operation) {
+
+    const labels = {
+
+        summarize: 'Summary',
+
+        suggest: 'Related Topics',
+
+        extract: 'Concept Extraction',
+
+        ask: 'Question Answering'
+
+    };
+
+
+    return labels[operation] || operation || 'Research';
+
+}
+
+
+// ==========================================
+// FORMAT DATE
+// ==========================================
+
+function formatDate(value) {
+
+    if (!value) {
+        return 'Date unavailable';
+    }
+
+
+    const date = new Date(value);
+
+
+    if (Number.isNaN(date.getTime())) {
+        return 'Date unavailable';
+    }
+
+
+    return new Intl.DateTimeFormat(undefined, {
+
+        dateStyle: 'medium',
+
+        timeStyle: 'short'
+
+    }).format(date);
+
+}
+
+
+// ==========================================
 // RENDER RESEARCH RESULT
 // ==========================================
 
-function renderResearchResult(result) {
+function renderResearchResult(result, saved = false) {
 
     const resultsContainer =
         document.getElementById('results');
 
 
-    // Clear previous results
     resultsContainer.replaceChildren();
 
 
@@ -280,7 +1065,17 @@ function renderResearchResult(result) {
     resultContent.className = 'result-content';
 
 
-    // Display title
+    if (saved) {
+
+        appendTextSection(
+            resultContent,
+            'Saved Research',
+            'Retrieved from PostgreSQL research history.'
+        );
+
+    }
+
+
     if (result.title) {
 
         const title = document.createElement('h3');
@@ -294,7 +1089,6 @@ function renderResearchResult(result) {
     }
 
 
-    // Display summary
     appendTextSection(
         resultContent,
         'Summary',
@@ -302,7 +1096,6 @@ function renderResearchResult(result) {
     );
 
 
-    // Display answer
     appendTextSection(
         resultContent,
         'Answer',
@@ -310,7 +1103,6 @@ function renderResearchResult(result) {
     );
 
 
-    // Display key points
     appendListSection(
         resultContent,
         'Key Points',
@@ -318,14 +1110,12 @@ function renderResearchResult(result) {
     );
 
 
-    // Display important concepts
     appendConceptSection(
         resultContent,
         result.concepts
     );
 
 
-    // Display suggested topics
     appendListSection(
         resultContent,
         'Related Topics',
@@ -333,17 +1123,19 @@ function renderResearchResult(result) {
     );
 
 
-    // Check if result contains useful information
-    if (!result.summary &&
-        !result.answer &&
-        (!result.keyPoints || result.keyPoints.length === 0) &&
-        (!result.concepts || result.concepts.length === 0) &&
-        (!result.relatedTopics || result.relatedTopics.length === 0)) {
+    const hasContent =
+        Boolean(result.summary || result.answer) ||
+        (Array.isArray(result.keyPoints) && result.keyPoints.length > 0) ||
+        (Array.isArray(result.concepts) && result.concepts.length > 0) ||
+        (Array.isArray(result.relatedTopics) && result.relatedTopics.length > 0);
+
+
+    if (!hasContent) {
 
         const message = document.createElement('p');
 
         message.textContent =
-            'The AI returned no displayable information. Please try again.';
+            'No displayable research information was returned.';
 
         resultContent.appendChild(message);
 
@@ -364,7 +1156,6 @@ function renderResearchResult(result) {
 function appendTextSection(container, heading, text) {
 
     if (typeof text !== 'string' || !text.trim()) {
-
         return;
     }
 
@@ -400,7 +1191,6 @@ function appendTextSection(container, heading, text) {
 function appendListSection(container, heading, items) {
 
     if (!Array.isArray(items) || items.length === 0) {
-
         return;
     }
 
@@ -421,7 +1211,6 @@ function appendListSection(container, heading, items) {
     items.forEach(item => {
 
         if (typeof item !== 'string' || !item.trim()) {
-
             return;
         }
 
@@ -436,7 +1225,6 @@ function appendListSection(container, heading, items) {
 
 
     if (list.children.length === 0) {
-
         return;
     }
 
@@ -457,7 +1245,6 @@ function appendListSection(container, heading, items) {
 function appendConceptSection(container, concepts) {
 
     if (!Array.isArray(concepts) || concepts.length === 0) {
-
         return;
     }
 
@@ -477,7 +1264,6 @@ function appendConceptSection(container, concepts) {
     concepts.forEach(concept => {
 
         if (!concept || !concept.term) {
-
             return;
         }
 
@@ -565,7 +1351,7 @@ function loadNotes() {
             }
 
 
-            if (result.researchNotes) {
+            if (typeof result.researchNotes === 'string') {
 
                 document.getElementById('notes').value =
                     result.researchNotes;

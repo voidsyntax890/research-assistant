@@ -19,7 +19,9 @@
 
             <div>
                 <span class="eyebrow">AI-POWERED RESEARCH</span>
+
                 <h1>Research Assistant</h1>
+
                 <p class="subtitle">
                     Your personal AI research companion.
                 </p>
@@ -30,16 +32,18 @@
         </header>
 
 
-        <!-- RESEARCH CONTROLS -->
+        <!-- RESEARCH TOOLS -->
         <section class="panel">
 
             <div class="section-heading">
                 <h2>Research Tools</h2>
-                <p>Select text from a webpage and choose an operation.</p>
+
+                <p>
+                    Select webpage content and choose an operation.
+                </p>
             </div>
 
 
-            <!-- OPERATION SELECTOR -->
             <div class="form-group">
 
                 <label for="operationSelect">
@@ -70,6 +74,7 @@
 
 
             <!-- SUMMARY STYLE -->
+
             <div class="form-group" id="summaryStyleField">
 
                 <label for="summaryStyleSelect">
@@ -78,17 +83,11 @@
 
                 <select id="summaryStyleSelect">
 
-                    <option value="concise">
-                        Concise
-                    </option>
+                    <option value="concise">Concise</option>
 
-                    <option value="detailed">
-                        Detailed
-                    </option>
+                    <option value="detailed">Detailed</option>
 
-                    <option value="key-points">
-                        Key Points
-                    </option>
+                    <option value="key-points">Key Points</option>
 
                 </select>
 
@@ -96,6 +95,7 @@
 
 
             <!-- QUESTION INPUT -->
+
             <div class="form-group" id="questionField" hidden>
 
                 <label for="questionInput">
@@ -104,17 +104,21 @@
 
                 <textarea
                     id="questionInput"
-                    placeholder="Ask something about the selected webpage content..."
+                    placeholder="Ask something about the selected webpage..."
                     rows="3"
                 ></textarea>
 
             </div>
 
 
-            <!-- ACTION BUTTON -->
-            <button id="runResearchBtn" class="primary-btn">
+            <button
+                id="runResearchBtn"
+                class="primary-btn"
+                type="button"
+            >
                 Generate Summary
             </button>
+
 
             <p class="helper-text">
                 Select the relevant text on the webpage before starting.
@@ -123,12 +127,14 @@
         </section>
 
 
-        <!-- RESULTS -->
+        <!-- RESEARCH RESULTS -->
+
         <section class="panel results-panel">
 
             <div class="section-heading">
                 <h2>Research Results</h2>
             </div>
+
 
             <div id="results" aria-live="polite">
 
@@ -138,33 +144,112 @@
 
             </div>
 
+
+            <!-- SAVE GENERATED RESEARCH -->
+
+            <button
+                id="saveResearchBtn"
+                class="primary-btn save-research-btn"
+                type="button"
+                hidden
+            >
+                Save to Research History
+            </button>
+
+            <p
+                id="saveResearchStatus"
+                class="status-message"
+                aria-live="polite"
+            ></p>
+
+        </section>
+
+
+        <!-- RESEARCH HISTORY -->
+
+        <section class="panel history-panel">
+
+            <div class="history-header">
+
+                <div class="section-heading">
+                    <h2>Research History</h2>
+
+                    <p>
+                        Your previously saved AI research.
+                    </p>
+                </div>
+
+                <button
+                    id="refreshHistoryBtn"
+                    class="refresh-btn"
+                    type="button"
+                    aria-label="Refresh research history"
+                >
+                    Refresh
+                </button>
+
+            </div>
+
+
+            <div class="history-summary">
+
+                <span id="historyCount">0 saved items</span>
+
+            </div>
+
+
+            <div
+                id="historyList"
+                aria-live="polite"
+            >
+
+                <div class="empty-state">
+                    <p>No saved research yet.</p>
+                </div>
+
+            </div>
+
         </section>
 
 
         <!-- RESEARCH NOTES -->
+
         <section class="panel notes-panel">
 
             <div class="section-heading">
                 <h2>Research Notes</h2>
-                <p>Save important information for later.</p>
+
+                <p>
+                    Your manually written notes are stored locally.
+                </p>
             </div>
+
 
             <textarea
                 id="notes"
-                placeholder="Write or save your research notes here..."
+                placeholder="Write your research notes here..."
             ></textarea>
 
-            <button id="saveNotesBtn" class="secondary-btn">
+
+            <button
+                id="saveNotesBtn"
+                class="secondary-btn"
+                type="button"
+            >
                 Save Notes
             </button>
 
         </section>
+
+
+        <!-- FOOTER -->
 
         <footer class="footer">
             Research Assistant · Powered by Spring AI
         </footer>
 
     </div>
+
 
     <script src="sidepanel.js"></script>
 

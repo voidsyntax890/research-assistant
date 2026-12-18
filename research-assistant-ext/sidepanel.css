@@ -1,6 +1,6 @@
-/* ------------------------------------------
+/* ==========================================
    GLOBAL STYLES
------------------------------------------- */
+========================================== */
 
 * {
     box-sizing: border-box;
@@ -25,9 +25,9 @@ body {
 }
 
 
-/* ------------------------------------------
+/* ==========================================
    HEADER
------------------------------------------- */
+========================================== */
 
 .header {
     display: flex;
@@ -77,9 +77,9 @@ body {
 }
 
 
-/* ------------------------------------------
+/* ==========================================
    PANELS
------------------------------------------- */
+========================================== */
 
 .panel {
     padding: 16px;
@@ -115,9 +115,9 @@ body {
 }
 
 
-/* ------------------------------------------
+/* ==========================================
    FORM CONTROLS
------------------------------------------- */
+========================================== */
 
 .form-group {
     display: flex;
@@ -176,9 +176,9 @@ textarea {
 }
 
 
-/* ------------------------------------------
+/* ==========================================
    BUTTONS
------------------------------------------- */
+========================================== */
 
 button {
     width: 100%;
@@ -197,22 +197,22 @@ button {
     transition: background-color 0.2s, transform 0.1s;
 }
 
+button[hidden] {
+    display: none;
+}
+
+button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
 .primary-btn {
     background-color: #1a73e8;
     color: #ffffff;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
     background-color: #1557b0;
-}
-
-.primary-btn:active {
-    transform: scale(0.99);
-}
-
-.primary-btn:disabled {
-    background-color: #9bbce8;
-    cursor: not-allowed;
 }
 
 .secondary-btn {
@@ -220,8 +220,12 @@ button {
     color: #174ea6;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
     background-color: #d2e3fc;
+}
+
+.primary-btn:active:not(:disabled) {
+    transform: scale(0.99);
 }
 
 .helper-text {
@@ -234,9 +238,9 @@ button {
 }
 
 
-/* ------------------------------------------
-   RESULTS
------------------------------------------- */
+/* ==========================================
+   RESEARCH RESULTS
+========================================== */
 
 .results-panel {
     min-height: 120px;
@@ -332,24 +336,166 @@ button {
     font-size: 12px;
 }
 
+.save-research-btn {
+    margin-top: 14px;
+}
 
-/* ------------------------------------------
+.status-message {
+    margin: 9px 0 0;
+
+    font-size: 12px;
+    color: #137333;
+}
+
+
+/* ==========================================
+   RESEARCH HISTORY
+========================================== */
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    gap: 12px;
+}
+
+.refresh-btn {
+    width: auto;
+
+    padding: 7px 12px;
+
+    background-color: #e8f0fe;
+    color: #174ea6;
+
+    font-size: 11px;
+}
+
+.refresh-btn:hover:not(:disabled) {
+    background-color: #d2e3fc;
+}
+
+.history-summary {
+    margin-bottom: 12px;
+
+    font-size: 11px;
+    color: #80868b;
+}
+
+.history-item {
+    padding: 12px;
+
+    margin-bottom: 10px;
+
+    border: 1px solid #e8eaed;
+    border-radius: 7px;
+
+    background-color: #ffffff;
+}
+
+.history-item:last-child {
+    margin-bottom: 0;
+}
+
+.history-item-title {
+    margin: 0 0 7px;
+
+    font-size: 13px;
+    font-weight: 650;
+
+    color: #174ea6;
+
+    overflow-wrap: anywhere;
+}
+
+.history-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    margin-bottom: 10px;
+
+    font-size: 10px;
+    color: #80868b;
+}
+
+.history-tag {
+    padding: 3px 7px;
+
+    background-color: #f1f3f4;
+
+    border-radius: 10px;
+
+    color: #5f6368;
+}
+
+.history-source {
+    margin-bottom: 10px;
+
+    font-size: 11px;
+    color: #5f6368;
+
+    overflow-wrap: anywhere;
+}
+
+.history-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.history-actions button {
+    flex: 1;
+
+    padding: 8px;
+
+    font-size: 11px;
+}
+
+.view-btn {
+    background-color: #e8f0fe;
+    color: #174ea6;
+}
+
+.view-btn:hover:not(:disabled) {
+    background-color: #d2e3fc;
+}
+
+.delete-btn {
+    background-color: #fce8e6;
+    color: #c5221f;
+}
+
+.delete-btn:hover:not(:disabled) {
+    background-color: #fad2cf;
+}
+
+.history-error {
+    padding: 12px;
+
+    border-radius: 6px;
+
+    background-color: #fce8e6;
+    color: #c5221f;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
    RESEARCH NOTES
------------------------------------------- */
+========================================== */
 
 .notes-panel textarea {
     min-height: 160px;
     margin-bottom: 10px;
 }
 
-#saveNotesBtn {
-    margin-top: 3px;
-}
 
-
-/* ------------------------------------------
+/* ==========================================
    FOOTER
------------------------------------------- */
+========================================== */
 
 .footer {
     padding: 5px;
@@ -361,9 +507,9 @@ button {
 }
 
 
-/* ------------------------------------------
+/* ==========================================
    RESPONSIVE
------------------------------------------- */
+========================================== */
 
 @media (max-width: 350px) {
 
@@ -377,6 +523,10 @@ button {
 
     .panel {
         padding: 12px;
+    }
+
+    .history-header {
+        flex-wrap: wrap;
     }
 
 }

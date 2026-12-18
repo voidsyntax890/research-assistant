@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -23,7 +24,16 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/research/history")
-@CrossOrigin(origins = "*")
+@CrossOrigin(
+        origins = "${app.cors.extension-origin}",
+        methods = {
+                RequestMethod.GET,
+                RequestMethod.POST,
+                RequestMethod.DELETE
+        },
+        allowedHeaders = {"Content-Type", "Accept"},
+        maxAge = 3600
+)
 public class ResearchHistoryController {
 
     private final ResearchHistoryService researchHistoryService;
@@ -33,12 +43,6 @@ public class ResearchHistoryController {
     ) {
         this.researchHistoryService = researchHistoryService;
     }
-
-
-    // ==========================================
-    // SAVE RESEARCH
-    // POST /api/research/history
-    // ==========================================
 
     @PostMapping
     public ResponseEntity<ResearchHistoryResponse> saveResearch(
@@ -59,12 +63,6 @@ public class ResearchHistoryController {
                 .body(savedResearch);
     }
 
-
-    // ==========================================
-    // GET ALL RESEARCH HISTORY
-    // GET /api/research/history
-    // ==========================================
-
     @GetMapping
     public ResponseEntity<List<ResearchHistoryResponse>> getAllResearch() {
 
@@ -73,12 +71,6 @@ public class ResearchHistoryController {
 
         return ResponseEntity.ok(history);
     }
-
-
-    // ==========================================
-    // GET RESEARCH BY ID
-    // GET /api/research/history/{id}
-    // ==========================================
 
     @GetMapping("/{id}")
     public ResponseEntity<ResearchHistoryResponse> getResearchById(
@@ -89,12 +81,6 @@ public class ResearchHistoryController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
-
-
-    // ==========================================
-    // DELETE RESEARCH
-    // DELETE /api/research/history/{id}
-    // ==========================================
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteResearch(
