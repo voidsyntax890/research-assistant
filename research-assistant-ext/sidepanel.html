@@ -1,27 +1,173 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Research Assistant</title>
+
     <link rel="stylesheet" href="sidepanel.css">
 </head>
+
 <body>
+
     <div class="container">
-        <div class="header">
-            <h2>Research Assistant</h2>
-        </div>
 
-        <div class="actions">
-            <button id="summarizeBtn">Summarize</button>
-        </div>
+        <!-- HEADER -->
+        <header class="header">
 
-        <div class="notes">
-            <h3>Research Notes</h3>
-            <textarea id="notes" placeholder="Take notes here"></textarea>
-            <button id="saveNotesBtn">Save Notes</button>
-        </div>
+            <div>
+                <span class="eyebrow">AI-POWERED RESEARCH</span>
+                <h1>Research Assistant</h1>
+                <p class="subtitle">
+                    Your personal AI research companion.
+                </p>
+            </div>
 
-        <div id="results"></div>
+            <span class="status-badge">LOCAL</span>
+
+        </header>
+
+
+        <!-- RESEARCH CONTROLS -->
+        <section class="panel">
+
+            <div class="section-heading">
+                <h2>Research Tools</h2>
+                <p>Select text from a webpage and choose an operation.</p>
+            </div>
+
+
+            <!-- OPERATION SELECTOR -->
+            <div class="form-group">
+
+                <label for="operationSelect">
+                    Research Operation
+                </label>
+
+                <select id="operationSelect">
+
+                    <option value="summarize">
+                        Summarize Content
+                    </option>
+
+                    <option value="suggest">
+                        Suggest Related Topics
+                    </option>
+
+                    <option value="extract">
+                        Extract Important Concepts
+                    </option>
+
+                    <option value="ask">
+                        Ask a Question
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- SUMMARY STYLE -->
+            <div class="form-group" id="summaryStyleField">
+
+                <label for="summaryStyleSelect">
+                    Summary Style
+                </label>
+
+                <select id="summaryStyleSelect">
+
+                    <option value="concise">
+                        Concise
+                    </option>
+
+                    <option value="detailed">
+                        Detailed
+                    </option>
+
+                    <option value="key-points">
+                        Key Points
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- QUESTION INPUT -->
+            <div class="form-group" id="questionField" hidden>
+
+                <label for="questionInput">
+                    Your Question
+                </label>
+
+                <textarea
+                    id="questionInput"
+                    placeholder="Ask something about the selected webpage content..."
+                    rows="3"
+                ></textarea>
+
+            </div>
+
+
+            <!-- ACTION BUTTON -->
+            <button id="runResearchBtn" class="primary-btn">
+                Generate Summary
+            </button>
+
+            <p class="helper-text">
+                Select the relevant text on the webpage before starting.
+            </p>
+
+        </section>
+
+
+        <!-- RESULTS -->
+        <section class="panel results-panel">
+
+            <div class="section-heading">
+                <h2>Research Results</h2>
+            </div>
+
+            <div id="results" aria-live="polite">
+
+                <div class="empty-state">
+                    <p>Your research results will appear here.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RESEARCH NOTES -->
+        <section class="panel notes-panel">
+
+            <div class="section-heading">
+                <h2>Research Notes</h2>
+                <p>Save important information for later.</p>
+            </div>
+
+            <textarea
+                id="notes"
+                placeholder="Write or save your research notes here..."
+            ></textarea>
+
+            <button id="saveNotesBtn" class="secondary-btn">
+                Save Notes
+            </button>
+
+        </section>
+
+        <footer class="footer">
+            Research Assistant · Powered by Spring AI
+        </footer>
+
     </div>
+
     <script src="sidepanel.js"></script>
+
 </body>
+
 </html>

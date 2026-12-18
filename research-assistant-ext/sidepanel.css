@@ -1,70 +1,382 @@
+/* ------------------------------------------
+   GLOBAL STYLES
+------------------------------------------ */
+
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    padding: 15px;
+    padding: 18px;
+
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+    background-color: #f4f6fa;
+    color: #202124;
+
+    min-width: 280px;
 }
 
 .container {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
 }
+
+
+/* ------------------------------------------
+   HEADER
+------------------------------------------ */
 
 .header {
-    padding-bottom: 10px;
-    border-bottom: 1px solid #eee;
-}
-
-.header h2 {
-    margin: 0px;
-    color: #1a73e8;
-}
-
-.actions {
     display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    padding-bottom: 16px;
+
+    border-bottom: 1px solid #e1e5ed;
 }
+
+.eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    color: #64748b;
+}
+
+.header h1 {
+    margin: 6px 0;
+
+    font-size: 23px;
+    font-weight: 700;
+
+    color: #174ea6;
+}
+
+.subtitle {
+    margin: 0;
+
+    font-size: 12px;
+    color: #64748b;
+}
+
+.status-badge {
+    padding: 5px 9px;
+
+    border-radius: 20px;
+
+    background-color: #e6f4ea;
+    color: #137333;
+
+    font-size: 10px;
+    font-weight: 700;
+}
+
+
+/* ------------------------------------------
+   PANELS
+------------------------------------------ */
+
+.panel {
+    padding: 16px;
+
+    background-color: #ffffff;
+
+    border: 1px solid #e4e8ef;
+    border-radius: 10px;
+
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.section-heading {
+    margin-bottom: 16px;
+}
+
+.section-heading h2 {
+    margin: 0 0 5px;
+
+    font-size: 16px;
+    font-weight: 650;
+
+    color: #202124;
+}
+
+.section-heading p {
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    color: #70757a;
+}
+
+
+/* ------------------------------------------
+   FORM CONTROLS
+------------------------------------------ */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    margin-bottom: 15px;
+}
+
+.form-group[hidden] {
+    display: none;
+}
+
+label {
+    font-size: 12px;
+    font-weight: 600;
+
+    color: #3c4043;
+}
+
+select,
+textarea {
+    width: 100%;
+
+    padding: 10px 11px;
+
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+
+    background-color: #ffffff;
+
+    color: #202124;
+
+    font-family: inherit;
+    font-size: 13px;
+
+    outline: none;
+
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus,
+textarea:focus {
+    border-color: #1a73e8;
+
+    box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.12);
+}
+
+textarea {
+    resize: vertical;
+    line-height: 1.5;
+}
+
+#questionInput {
+    min-height: 75px;
+}
+
+
+/* ------------------------------------------
+   BUTTONS
+------------------------------------------ */
 
 button {
-    padding: 8px 16px;
-    background-color: #1a73e8;
-    color: white;
+    width: 100%;
+
+    padding: 11px 14px;
+
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
     cursor: pointer;
+
+    transition: background-color 0.2s, transform 0.1s;
 }
 
-button:hover {
+.primary-btn {
+    background-color: #1a73e8;
+    color: #ffffff;
+}
+
+.primary-btn:hover {
     background-color: #1557b0;
 }
 
-.notes textarea {
-    width: 100%;
-    height: 200px;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    resize: vertical;
-    margin-bottom: 10px;
+.primary-btn:active {
+    transform: scale(0.99);
+}
+
+.primary-btn:disabled {
+    background-color: #9bbce8;
+    cursor: not-allowed;
+}
+
+.secondary-btn {
+    background-color: #e8f0fe;
+    color: #174ea6;
+}
+
+.secondary-btn:hover {
+    background-color: #d2e3fc;
+}
+
+.helper-text {
+    margin: 9px 0 0;
+
+    font-size: 11px;
+    line-height: 1.4;
+
+    color: #80868b;
+}
+
+
+/* ------------------------------------------
+   RESULTS
+------------------------------------------ */
+
+.results-panel {
+    min-height: 120px;
 }
 
 #results {
-    padding: 10px;
-    background-color: #f8f9fa;
-    border-radius: 4px;
-    margin-top: 20px;
+    font-size: 13px;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.empty-state {
+    padding: 15px 5px;
+
+    text-align: center;
+
+    color: #80868b;
+    font-size: 12px;
 }
 
 .result-item {
-    background: white;
-    padding: 15px;
-    border-radius: 4px;
-    margin-bottom: 10px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 12px;
+
+    border: 1px solid #e8eaed;
+    border-radius: 7px;
+
+    background-color: #ffffff;
 }
 
 .result-content {
+    line-height: 1.7;
+}
+
+.result-title {
+    margin: 0 0 14px;
+
+    font-size: 17px;
+    line-height: 1.4;
+
+    color: #174ea6;
+}
+
+.research-section {
+    margin-top: 16px;
+}
+
+.research-section h4 {
+    margin: 0 0 7px;
+
+    font-size: 13px;
+    color: #202124;
+}
+
+.research-section p {
+    margin: 0;
+
+    white-space: pre-wrap;
+
+    color: #3c4043;
+}
+
+.research-section ul {
+    margin: 5px 0 0;
+
+    padding-left: 20px;
+}
+
+.research-section li {
+    margin-bottom: 6px;
+
+    color: #3c4043;
+}
+
+.concept-item {
+    margin-bottom: 12px;
+    padding: 10px;
+
+    background-color: #f8f9fa;
+
+    border-left: 3px solid #1a73e8;
+    border-radius: 4px;
+}
+
+.concept-item strong {
+    display: block;
+    margin-bottom: 4px;
+
+    color: #174ea6;
+}
+
+.concept-item p {
+    font-size: 12px;
+}
+
+
+/* ------------------------------------------
+   RESEARCH NOTES
+------------------------------------------ */
+
+.notes-panel textarea {
+    min-height: 160px;
     margin-bottom: 10px;
-    line-height: 1.5;
+}
+
+#saveNotesBtn {
+    margin-top: 3px;
+}
+
+
+/* ------------------------------------------
+   FOOTER
+------------------------------------------ */
+
+.footer {
+    padding: 5px;
+
+    text-align: center;
+
+    font-size: 10px;
+    color: #9aa0a6;
+}
+
+
+/* ------------------------------------------
+   RESPONSIVE
+------------------------------------------ */
+
+@media (max-width: 350px) {
+
+    body {
+        padding: 12px;
+    }
+
+    .header h1 {
+        font-size: 20px;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
 }
